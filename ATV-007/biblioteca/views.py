@@ -9,9 +9,10 @@ from django.views.generic import (
 )
 from .models import Livro, Autor
 from .forms import AutorForm, LivroForm
+from django.contrib.auth.mixins import LoginRequiredMixin
 
 
-class LivroListView(ListView):
+class LivroListView(LoginRequiredMixin, ListView):
     model = Livro
     template_name = 'biblioteca/listar_livros.html'
     context_object_name = 'livros'
@@ -20,7 +21,7 @@ class LivroListView(ListView):
         return Livro.objects.all().order_by("titulo")
 
 
-class LivroCreateView(CreateView):
+class LivroCreateView(LoginRequiredMixin, CreateView):
     model = Livro
     form_class = LivroForm
     template_name = 'biblioteca/criar_editar_livro.html'
@@ -33,13 +34,23 @@ class LivroCreateView(CreateView):
             kwargs={'author_id': self.object.autores.first().id}
         )
 
+    def form_valid(self, form):
+        form.instance.registered_by = self.request.user
+        return super().form_valid(form)
 
-class LivroUpdateView(UpdateView):
+
+class LivroUpdateView(LoginRequiredMixin, UpdateView):
     model = Livro
     form_class = LivroForm
     template_name = 'biblioteca/criar_editar_livro.html'
     success_url = 'biblioteca:author_detail'
     pk_url_kwarg = 'livro_id'
+
+    def dispatch(self, request, *args, **kwargs):
+        livro = self.get_object()
+        if livro.registered_by != request.user:
+            return self.handle_no_permission()
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -53,14 +64,20 @@ class LivroUpdateView(UpdateView):
         )
 
 
-class LivroDeleteView(DeleteView):
+class LivroDeleteView(LoginRequiredMixin, DeleteView):
     model = Livro
     template_name = 'biblioteca/livro_confirm_delete.html'
     success_url = reverse_lazy('biblioteca:listar_livros')
     pk_url_kwarg = 'livro_id'
 
+    def dispatch(self, request, *args, **kwargs):
+        livro = self.get_object()
+        if livro.registered_by != request.user:
+            return self.handle_no_permission()
+        return super().dispatch(request, *args, **kwargs)
 
-class SobreView(TemplateView):
+
+class SobreView(LoginRequiredMixin, TemplateView):
     template_name = 'biblioteca/sobre.html'
 
     def get_context_data(self, **kwargs):
@@ -70,14 +87,14 @@ class SobreView(TemplateView):
         return context
 
 
-class AuthorDetailView(DetailView):
+class AuthorDetailView(LoginRequiredMixin, DetailView):
     model = Autor
     template_name = 'biblioteca/author_detail.html'
     context_object_name = 'autor'
     pk_url_kwarg = 'author_id'
 
 
-class AuthorCreateView(CreateView):
+class AuthorCreateView(LoginRequiredMixin, CreateView):
     model = Autor
     form_class = AutorForm
     template_name = 'biblioteca/criar_editar_livro.html'

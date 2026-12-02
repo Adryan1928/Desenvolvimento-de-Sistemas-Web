@@ -6,6 +6,11 @@ from .validators import (
     validate_isbn,
     validate_paginas,
 )
+from django.contrib.auth import get_user_model
+
+
+User = get_user_model()
+
 
 class Autor(models.Model):
     nome = models.CharField(max_length=200)
@@ -18,15 +23,16 @@ class Autor(models.Model):
     def __str__(self):
         return self.nome
 
+
 class Categoria(models.Model):
     nome = models.CharField(max_length=200, unique=True)
 
     def __str__(self):
         return self.nome
 
+
 class Livro(models.Model):
     titulo = models.CharField(max_length=200, validators=[MinLengthValidator(3)])
-    # autor = models.ForeignKey(Autor, related_name='books', on_delete=models.CASCADE, null=True, blank=True)
     autores = models.ManyToManyField(Autor, related_name='livros')
     ano_publicacao = models.IntegerField(validators=[validate_ano_publicacao])
     disponivel = models.BooleanField(default=True)
@@ -40,6 +46,7 @@ class Livro(models.Model):
             FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png']),
         ],
     )
+    registered_by = models.ForeignKey('users.User', on_delete=models.SET_NULL, null=True)
 
     def __str__(self):
         return self.titulo
