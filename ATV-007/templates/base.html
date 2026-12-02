@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% endblock %}</title>
+</head>
+<body>
+    <main>
+        {% if user.is_authenticated %}
+            <div>
+                <p>Bem-vindo, {{ user.first_name }}!</p>
+
+                <form method="post" action="{% url 'users:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Sair</button>
+                </form>
+            </div>
+            
+
+        {% else %}
+            <div>
+                <button><a href="{% url 'users:login' %}">Entrar</a></button>
+                <button><a href="{% url 'users:register' %}">Cadastrar</a></button>
+            </div>
+        {% endif %}
+        {% block content %}
+        {% endblock %}
+    </main>
+</body>
+</html>
